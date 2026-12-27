@@ -74,7 +74,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn label (& self) -> & 'static str
   ```
 
-### `src/app/state.rs` (Role: general, Lines: 344)
+### `src/app/state.rs` (Role: general, Lines: 346)
 - **Responsibility**: Core general logic in src/app/state.rs
 - **Imports**: pub use types :: { CoverPlacement , Focus , InitialLoading , Loading , MessageKind , Row , ScanStatus , SortOrder , StatusMessage , View , } , use std :: collections :: { HashMap , HashSet } , use crate :: app :: fuzzy , use crate :: config :: Scope , use crate :: domain :: cluster :: { Cluster , RelationGraph , build_clusters } , use crate :: domain :: model :: { Anime , Library , LibraryEntry } , use crate :: domain :: relation :: RelationKind 
 - **Types & Enums**:

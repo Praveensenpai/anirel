@@ -45,7 +45,7 @@ pub fn render_cover(
     let start_x = area.x + (area.width.saturating_sub(cols as u16)) / 2;
     let start_y = area.y + (area.height.saturating_sub(rows as u16)) / 2;
 
-    if crate::art::detect_graphics() == crate::art::GraphicsSupport::Kitty {
+    if state.graphics == crate::art::GraphicsSupport::Kitty {
         skip_cover_cells(f, start_x, start_y, cols as u16, rows as u16);
         state
             .active_cover

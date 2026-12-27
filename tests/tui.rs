@@ -340,6 +340,7 @@ fn library_pane_renders_watched_episodes() {
 #[test]
 fn poster_renders_watched_episode_count_and_cover_art() {
     let mut state = loaded_state();
+    state.graphics = anirel::art::GraphicsSupport::None;
     // Select Yuru Camp (at index 1 after alphabetical sort)
     state.selected = 1;
     let art = anirel::art::CoverArt {
@@ -362,10 +363,8 @@ fn poster_renders_watched_episode_count_and_cover_art() {
 
 #[test]
 fn poster_registers_kitty_cover_placement_when_graphics_supported() {
-    unsafe {
-        std::env::set_var("ANIREL_GRAPHICS", "kitty");
-    }
     let mut state = loaded_state();
+    state.graphics = anirel::art::GraphicsSupport::Kitty;
     state.selected = 1;
     let art = anirel::art::CoverArt {
         width: 10,
@@ -379,7 +378,4 @@ fn poster_registers_kitty_cover_placement_when_graphics_supported() {
     let p = placement.unwrap();
     assert_eq!(p.mal_id, 1);
     assert!(p.cols > 0 && p.rows > 0);
-    unsafe {
-        std::env::remove_var("ANIREL_GRAPHICS");
-    }
 }

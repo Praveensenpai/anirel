@@ -42,6 +42,7 @@ pub struct AppState {
     pub covers: HashMap<i64, Option<crate::art::CoverArt>>,
     pub fetching_covers: HashSet<i64>,
     pub active_cover: std::cell::Cell<Option<CoverPlacement>>,
+    pub graphics: crate::art::GraphicsSupport,
     rows: Vec<Row>,
 }
 
@@ -84,6 +85,7 @@ impl AppState {
             covers: HashMap::new(),
             fetching_covers: HashSet::new(),
             active_cover: std::cell::Cell::new(None),
+            graphics: crate::art::detect_graphics(),
             rows: Vec::new(),
         };
         state.rebuild_rows();
