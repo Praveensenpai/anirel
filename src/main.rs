@@ -1,5 +1,7 @@
 //! Entry point.
 
+mod auto_update;
+
 use anirel::cli::Cli;
 use anirel::config::{self, Config};
 use anirel::sys;
@@ -42,6 +44,12 @@ fn main() {
         }
     };
 
+    let update_rx = if is_update || cli.json {
+        None
+    } else {
+        auto_update::spawn_background_check()
+    };
+
     let result = runtime.block_on(anirel::commands::dispatch(&cli, &config));
     let code = match result {
         Ok(code) => code,
@@ -54,5 +62,6 @@ fn main() {
     if !sys::stdout_is_tty() && cli.json {
         // JSON mode already printed a valid document on stdout.
     }
+    auto_update::report_if_ready(update_rx);
     std::process::exit(code);
 }

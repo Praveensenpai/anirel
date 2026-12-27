@@ -146,6 +146,15 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn kitty_render_art (art : & CoverArt , x : u16 , y : u16 , cols : u16 , rows : u16) -> String
   ```
 
+### `src/auto_update.rs` (Role: general, Lines: 247)
+- **Responsibility**: Core general logic in src/auto_update.rs
+- **Imports**: use std :: env , use std :: fs , use std :: io :: { self , IsTerminal } , use std :: path :: { Path , PathBuf } , use std :: process :: Command , use std :: sync :: mpsc :: { self , Receiver } , use std :: thread , use std :: time :: { SystemTime , UNIX_EPOCH } 
+- **Public Functions & Signatures**:
+  ```rust
+  fn spawn_background_check () -> Option < Receiver < String > >
+  fn report_if_ready (rx : Option < Receiver < String > >)
+  ```
+
 ### `src/cli.rs` (Role: cli, Lines: 85)
 - **Responsibility**: Core cli logic in src/cli.rs
 - **Imports**: use std :: path :: PathBuf , use clap :: { Parser , Subcommand , ValueEnum } 
@@ -413,7 +422,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
 - **Responsibility**: Core general logic in src/lib.rs
 - **Imports**: pub use error :: { AnirelError , Result } 
 
-### `src/main.rs` (Role: general, Lines: 58)
+### `src/main.rs` (Role: general, Lines: 67)
 - **Responsibility**: Core general logic in src/main.rs
 - **Imports**: use anirel :: cli :: Cli , use anirel :: config :: { self , Config } , use anirel :: sys , use clap :: Parser 
 
