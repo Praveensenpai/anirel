@@ -21,6 +21,18 @@ pub struct Engine {
     pub library_ttl: Duration,
 }
 
+fn next_frontier(resolved: Vec<ResolvedMedia>, discovered_ids: &mut HashSet<i64>) -> Vec<i64> {
+    let mut next = Vec::new();
+    for item in resolved {
+        for (target, kind) in item.relations {
+            if kind.is_franchise() && discovered_ids.insert(target) {
+                next.push(target);
+            }
+        }
+    }
+    next
+}
+
 impl Engine {
     pub fn new(cache_dir: PathBuf, media_ttl: Duration, library_ttl: Duration) -> Self {
         Self {
@@ -156,16 +168,7 @@ impl Engine {
                 break;
             }
             let resolved = self.resolve_into(&frontier, graph).await?;
-            let mut next: Vec<i64> = Vec::new();
-            for item in resolved {
-                for (target, kind) in item.relations {
-                    if kind.is_franchise() && !discovered_ids.contains(&target) {
-                        discovered_ids.insert(target);
-                        next.push(target);
-                    }
-                }
-            }
-            frontier = next;
+            frontier = next_frontier(resolved, &mut discovered_ids);
         }
         Ok(())
     }

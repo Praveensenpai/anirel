@@ -206,114 +206,128 @@ impl AniListClient {
         }
         Ok(out)
     }
+}
+
+fn build_batch_query(mal_ids: &[i64]) -> (String, Value, Vec<usize>) {
+    let mut parts = Vec::new();
+    let mut variables = serde_json::Map::new();
+    for (i, id) in mal_ids.iter().enumerate() {
+        parts.push(format!(
+            "a{i}: Media(idMal: $m{i}, type: ANIME) {{ {MEDIA_FIELDS} }}"
+        ));
+        variables.insert(format!("m{i}"), json!(id));
+    }
+    let decl: Vec<String> = (0..mal_ids.len()).map(|i| format!("$m{i}: Int")).collect();
+    let prefix = format!("query ({}) {{ ", decl.join(", "));
+    let query = format!("{prefix}{} }}", parts.join(" "));
+    let mut offsets = Vec::with_capacity(parts.len());
+    let mut cursor = prefix.len();
+    for part in &parts {
+        offsets.push(cursor);
+        cursor += part.len() + 1;
+    }
+    (query, Value::Object(variables), offsets)
+}
+
+fn not_found_index(error: &Value, offsets: &[usize]) -> Option<usize> {
+    let pos = error
+        .pointer("/locations/0/column")
+        .and_then(Value::as_u64)
+        .unwrap_or(0) as usize;
+    offsets
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| **o <= pos.saturating_sub(1))
+        .map(|(i, _)| i)
+        .next_back()
+}
+
+fn collect_unknown_indices(
+    body: &Value,
+    status: reqwest::StatusCode,
+    offsets: &[usize],
+) -> Result<Vec<usize>> {
+    let mut unknown = Vec::new();
+    let Some(errors) = body.get("errors").and_then(Value::as_array) else {
+        return Ok(unknown);
+    };
+    for error in errors {
+        let message = error
+            .get("message")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if message.contains("Not Found")
+            && let Some(i) = not_found_index(error, offsets)
+        {
+            if !unknown.contains(&i) {
+                unknown.push(i);
+            }
+            continue;
+        }
+        let msg = if status.is_success() {
+            message.to_string()
+        } else {
+            format!("HTTP {status}: {message}")
+        };
+        return Err(AnirelError::Api(msg));
+    }
+    Ok(unknown)
+}
+
+impl AniListClient {
+    async fn post_with_retry(&self, payload: &Value) -> Result<(reqwest::StatusCode, String)> {
+        let mut attempt = 0u8;
+        let response = loop {
+            let resp = self
+                .http
+                .post(ENDPOINT)
+                .json(payload)
+                .send()
+                .await
+                .map_err(AnirelError::Http)?;
+            if resp.status() == 429 && attempt < 3 {
+                attempt += 1;
+                tokio::time::sleep(std::time::Duration::from_secs(15 * attempt as u64)).await;
+                continue;
+            }
+            break resp;
+        };
+        let status = response.status();
+        let raw = response.text().await.map_err(AnirelError::Http)?;
+        Ok((status, raw))
+    }
 
     /// One request; returns the media plus the indexes of unknown MAL ids.
     async fn resolve_once(&self, mal_ids: &[i64]) -> Result<(Vec<Option<Media>>, Vec<usize>)> {
         if mal_ids.is_empty() {
             return Ok((Vec::new(), Vec::new()));
         }
-        let mut parts: Vec<String> = Vec::new();
-        let mut variables = serde_json::Map::new();
-        for (i, id) in mal_ids.iter().enumerate() {
-            parts.push(format!(
-                "a{i}: Media(idMal: $m{i}, type: ANIME) {{ {MEDIA_FIELDS} }}"
-            ));
-            variables.insert(format!("m{i}"), json!(id));
-        }
-        let declaration: Vec<String> = (0..mal_ids.len()).map(|i| format!("$m{i}: Int")).collect();
-        let prefix = format!("query ({}) {{ ", declaration.join(", "));
-        let query = format!("{prefix}{} }}", parts.join(" "));
-
-        // Column of every alias, so an error can be traced back to its id.
-        let mut offsets: Vec<usize> = Vec::with_capacity(parts.len());
-        let mut cursor = prefix.len();
-        for part in &parts {
-            offsets.push(cursor);
-            cursor += part.len() + 1;
-        }
-
-        let payload = json!({ "query": query, "variables": Value::Object(variables.clone()) });
-
+        let (query, variables, offsets) = build_batch_query(mal_ids);
+        let payload = json!({ "query": query, "variables": variables });
         if std::env::var_os("ANIREL_DEBUG").is_some() {
             eprintln!(
                 "--- QUERY ---\n{query}\n--- VARS ---\n{}",
-                Value::Object(variables)
+                payload["variables"]
             );
         }
-
-        let mut attempt = 0u8;
-        let response = loop {
-            let response = self
-                .http
-                .post(ENDPOINT)
-                .json(&payload)
-                .send()
-                .await
-                .map_err(AnirelError::Http)?;
-
-            if response.status() == 429 && attempt < 3 {
-                attempt += 1;
-                tokio::time::sleep(std::time::Duration::from_secs(15 * attempt as u64)).await;
-                continue;
-            }
-            break response;
-        };
-
-        let status = response.status();
-        let raw = response.text().await.map_err(AnirelError::Http)?;
+        let (status, raw) = self.post_with_retry(&payload).await?;
         if std::env::var_os("ANIREL_DEBUG").is_some() {
             eprintln!("--- RESPONSE ---\n{}", &raw[..raw.len().min(600)]);
         }
-
         let body: Value = serde_json::from_str(&raw)
             .map_err(|e| AnirelError::parse("anilist", format!("{e}: {raw}")))?;
-
-        let mut unknown: Vec<usize> = Vec::new();
-        if let Some(errors) = body.get("errors").and_then(Value::as_array) {
-            for error in errors {
-                let message = error
-                    .get("message")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default();
-                if message.contains("Not Found") {
-                    let column = error
-                        .pointer("/locations/0/column")
-                        .and_then(Value::as_u64)
-                        .unwrap_or(0) as usize;
-                    let position = column.saturating_sub(1);
-                    if let Some(index) = offsets
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, offset)| **offset <= position)
-                        .map(|(index, _)| index)
-                        .next_back()
-                    {
-                        if !unknown.contains(&index) {
-                            unknown.push(index);
-                        }
-                        continue;
-                    }
-                }
-                if !status.is_success() {
-                    return Err(AnirelError::Api(format!("HTTP {status}: {message}")));
-                }
-                return Err(AnirelError::Api(message.to_string()));
-            }
-        }
-
+        let unknown = collect_unknown_indices(&body, status, &offsets)?;
         let data = body
             .get("data")
             .and_then(Value::as_object)
             .ok_or_else(|| AnirelError::parse("anilist", format!("response has no data: {raw}")))?;
-
-        let mut out = Vec::with_capacity(mal_ids.len());
-        for i in 0..mal_ids.len() {
-            let media = data
-                .get(&format!("a{i}"))
-                .filter(|v| !v.is_null())
-                .and_then(|v| serde_json::from_value::<Media>(v.clone()).ok());
-            out.push(media);
-        }
+        let out = (0..mal_ids.len())
+            .map(|i| {
+                data.get(&format!("a{i}"))
+                    .filter(|v| !v.is_null())
+                    .and_then(|v| serde_json::from_value(v.clone()).ok())
+            })
+            .collect();
         Ok((out, unknown))
     }
 }

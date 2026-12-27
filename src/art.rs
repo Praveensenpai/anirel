@@ -25,6 +25,21 @@ pub struct CoverArt {
 }
 
 impl CoverArt {
+    fn avg_box(&self, x0: usize, y0: usize, x1: usize, y1: usize) -> [u8; 3] {
+        let (mut r, mut g, mut b, mut count) = (0u32, 0u32, 0u32, 0u32);
+        for sy in y0..y1 {
+            for sx in x0..x1 {
+                let index = (sy * self.width + sx) * 3;
+                r += self.pixels[index] as u32;
+                g += self.pixels[index + 1] as u32;
+                b += self.pixels[index + 2] as u32;
+                count += 1;
+            }
+        }
+        let count = count.max(1);
+        [(r / count) as u8, (g / count) as u8, (b / count) as u8]
+    }
+
     /// Box-filter the cover down to `width` x `height` pixels.
     pub fn resample(&self, width: usize, height: usize) -> Vec<u8> {
         let mut out = vec![0u8; width * height * 3];
@@ -39,24 +54,8 @@ impl CoverArt {
             for x in 0..width {
                 let x0 = x * self.width / width;
                 let x1 = (((x + 1) * self.width) / width).max(x0 + 1).min(self.width);
-                let mut r = 0u32;
-                let mut g = 0u32;
-                let mut b = 0u32;
-                let mut count = 0u32;
-                for sy in y0..y1 {
-                    for sx in x0..x1 {
-                        let index = (sy * self.width + sx) * 3;
-                        r += self.pixels[index] as u32;
-                        g += self.pixels[index + 1] as u32;
-                        b += self.pixels[index + 2] as u32;
-                        count += 1;
-                    }
-                }
-                let count = count.max(1);
-                let index = (y * width + x) * 3;
-                out[index] = (r / count) as u8;
-                out[index + 1] = (g / count) as u8;
-                out[index + 2] = (b / count) as u8;
+                let idx = (y * width + x) * 3;
+                out[idx..idx + 3].copy_from_slice(&self.avg_box(x0, y0, x1, y1));
             }
         }
         out

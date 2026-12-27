@@ -31,17 +31,8 @@ fn with_ja(mut a: Anime, ja: &str) -> Anime {
     a
 }
 
-fn main() {
-    let width: u16 = std::env::args()
-        .nth(1)
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(140);
-    let height: u16 = std::env::args()
-        .nth(2)
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(30);
-
-    let library = Library::new(vec![
+fn sample_library() -> Library {
+    Library::new(vec![
         LibraryEntry {
             anime: with_ja(
                 anime(34798, "Yuru Camp△", "Laid-Back Camp", 2018, "TV", 12),
@@ -96,11 +87,10 @@ fn main() {
             episodes_watched: 37,
             updated_at: None,
         },
-    ]);
+    ])
+}
 
-    let mut state = AppState::new("Praveen20".into(), library, Scope::default());
-    state.selected = 2;
-
+fn ingest_yuru_camp(state: &mut AppState) {
     state.ingest(
         with_ja(
             anime(34798, "Yuru Camp△", "Laid-Back Camp", 2018, "TV", 12),
@@ -143,8 +133,12 @@ fn main() {
             (60267, RelationKind::Sequel),
         ],
     );
-    state.ingest(
-        anime(
+    ingest_yuru_camp_extras(state);
+}
+
+fn ingest_yuru_camp_extras(state: &mut AppState) {
+    for (id, title, en, yr, fmt, eps) in [
+        (
             38475,
             "Yuru Camp△ Movie",
             "Laid-Back Camp: The Movie",
@@ -152,10 +146,7 @@ fn main() {
             "MOVIE",
             1,
         ),
-        vec![],
-    );
-    state.ingest(
-        anime(
+        (
             37341,
             "Yuru Camp△ Specials",
             "Laid-Back Camp Specials",
@@ -163,14 +154,8 @@ fn main() {
             "OVA",
             3,
         ),
-        vec![],
-    );
-    state.ingest(
-        anime(38476, "Heya Camp△", "Room Camp", 2020, "TV_SHORT", 12),
-        vec![],
-    );
-    state.ingest(
-        anime(
+        (38476, "Heya Camp△", "Room Camp", 2020, "TV_SHORT", 12),
+        (
             41061,
             "Heya Camp△: Sauna to Gohan to Sanrin Bike",
             "",
@@ -178,18 +163,9 @@ fn main() {
             "OVA",
             1,
         ),
-        vec![],
-    );
-    state.ingest(
-        anime(49026, "Yuru Camp△ Season 2 Specials", "", 2021, "OVA", 2),
-        vec![],
-    );
-    state.ingest(
-        anime(58855, "Yuru Camp△ Season 3 Specials", "", 2024, "OVA", 3),
-        vec![],
-    );
-    state.ingest(
-        anime(
+        (49026, "Yuru Camp△ Season 2 Specials", "", 2021, "OVA", 2),
+        (58855, "Yuru Camp△ Season 3 Specials", "", 2024, "OVA", 3),
+        (
             60267,
             "Yuru Camp△ Season 4",
             "Laid-Back Camp Season 4",
@@ -197,32 +173,46 @@ fn main() {
             "TV",
             12,
         ),
-        vec![],
-    );
-    state.rebuild();
+    ] {
+        state.ingest(anime(id, title, en, yr, fmt, eps), vec![]);
+    }
+}
 
-    // Put the cursor on the Yuru Camp title so a franchise is shown.
-    if let Some(index) = state.rows().iter().position(|row| {
-        if let anirel::app::state::Row::Library(i) = row {
+fn select_yuru_camp(state: &mut AppState) {
+    let idx = state.rows().iter().position(|row| match row {
+        anirel::app::state::Row::Library(i) => {
             state
                 .library
                 .entries
                 .get(*i)
                 .map(|e| e.anime.title.as_str())
                 == Some("Yuru Camp△")
-        } else {
-            false
         }
-    }) {
+        _ => false,
+    });
+    if let Some(index) = idx {
         state.selected = index;
     }
+}
 
+fn main() {
+    let width: u16 = std::env::args()
+        .nth(1)
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(140);
+    let height: u16 = std::env::args()
+        .nth(2)
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(30);
+    let mut state = AppState::new("Praveen20".into(), sample_library(), Scope::default());
+    state.selected = 2;
+    ingest_yuru_camp(&mut state);
+    state.rebuild();
+    select_yuru_camp(&mut state);
     let mut cover_pixels = Vec::with_capacity(30 * 45 * 3);
     for y in 0..45 {
         for x in 0..30 {
-            cover_pixels.push((x * 7) as u8);
-            cover_pixels.push((80 + y * 3) as u8);
-            cover_pixels.push(200);
+            cover_pixels.extend([(x * 7) as u8, (80 + y * 3) as u8, 200]);
         }
     }
     state.set_cover(
@@ -233,7 +223,6 @@ fn main() {
             pixels: cover_pixels,
         }),
     );
-
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal.draw(|f| anirel::ui::draw(f, &state)).unwrap();
     let buffer = terminal.backend().buffer().clone();

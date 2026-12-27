@@ -39,7 +39,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
 ### `src/app/mod.rs` (Role: general, Lines: 7)
 - **Responsibility**: Core general logic in src/app/mod.rs
 
-### `src/app/scanner.rs` (Role: general, Lines: 84)
+### `src/app/scanner.rs` (Role: general, Lines: 114)
 - **Responsibility**: Core general logic in src/app/scanner.rs
 - **Imports**: use std :: collections :: HashSet , use tokio :: sync :: mpsc :: UnboundedSender , use crate :: domain :: model :: Library , use crate :: engine :: Engine , use crate :: infra :: anilist :: { BATCH_SIZE , ResolvedMedia } 
 - **Types & Enums**:
@@ -51,9 +51,9 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn run (engine : Engine , library : Library , tx : UnboundedSender < ScanEvent >)
   ```
 
-### `src/app/state.rs` (Role: general, Lines: 463)
-- **Responsibility**: Core general logic in src/app/state.rs
-- **Imports**: use std :: collections :: { HashMap , HashSet } , use crate :: app :: fuzzy , use crate :: config :: Scope , use crate :: domain :: cluster :: { Cluster , RelationGraph , build_clusters } , use crate :: domain :: model :: { Anime , Library , LibraryEntry } , use crate :: domain :: relation :: RelationKind 
+### `src/app/state/types.rs` (Role: general, Lines: 122)
+- **Responsibility**: Core general logic in src/app/state/types.rs
+- **Imports**: use crate :: domain :: model :: Anime 
 - **Types & Enums**:
   ```rust
   pub enum SortOrder
@@ -66,13 +66,23 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   pub struct StatusMessage
   pub enum MessageKind
   pub struct CoverPlacement
-  pub struct AppState
   ```
 - **Public Functions & Signatures**:
   ```rust
   fn label (self) -> & 'static str
   fn next (self) -> Self
   fn label (& self) -> & 'static str
+  ```
+
+### `src/app/state.rs` (Role: general, Lines: 344)
+- **Responsibility**: Core general logic in src/app/state.rs
+- **Imports**: pub use types :: { CoverPlacement , Focus , InitialLoading , Loading , MessageKind , Row , ScanStatus , SortOrder , StatusMessage , View , } , use std :: collections :: { HashMap , HashSet } , use crate :: app :: fuzzy , use crate :: config :: Scope , use crate :: domain :: cluster :: { Cluster , RelationGraph , build_clusters } , use crate :: domain :: model :: { Anime , Library , LibraryEntry } , use crate :: domain :: relation :: RelationKind 
+- **Types & Enums**:
+  ```rust
+  pub struct AppState
+  ```
+- **Public Functions & Signatures**:
+  ```rust
   fn new (user : String , library : Library , scope : Scope) -> Self
   fn set_initial_loading (& mut self , user : String)
   fn update_initial_progress (& mut self , count : usize)
@@ -100,7 +110,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn set_cover (& mut self , mal_id : i64 , cover : Option < crate :: art :: CoverArt >)
   ```
 
-### `src/app/update.rs` (Role: general, Lines: 177)
+### `src/app/update.rs` (Role: general, Lines: 130)
 - **Responsibility**: Core general logic in src/app/update.rs
 - **Imports**: use crate :: app :: actions :: Action , use crate :: app :: state :: { AppState , Focus , MessageKind , SortOrder , View } 
 - **Types & Enums**:
@@ -113,7 +123,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn notify (state : & mut AppState , text : impl Into < String > , kind : MessageKind)
   ```
 
-### `src/art.rs` (Role: general, Lines: 352)
+### `src/art.rs` (Role: general, Lines: 351)
 - **Responsibility**: Core general logic in src/art.rs
 - **Imports**: use std :: path :: PathBuf , use ratatui :: style :: Color , use crate :: error :: { AnirelError , Result } 
 - **Types & Enums**:
@@ -173,9 +183,9 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn last_user () -> Option < String >
   ```
 
-### `src/domain/cluster.rs` (Role: domain, Lines: 481)
-- **Responsibility**: Core domain logic in src/domain/cluster.rs
-- **Imports**: use std :: collections :: { HashMap , HashSet } , use super :: model :: { Anime , Library , LibraryEntry } , use super :: relation :: RelationKind , use super :: watch_order :: order_members 
+### `src/domain/cluster/types.rs` (Role: domain, Lines: 183)
+- **Responsibility**: Core domain logic in src/domain/cluster/types.rs
+- **Imports**: use std :: collections :: HashMap , use crate :: domain :: model :: { Anime , LibraryEntry } , use crate :: domain :: relation :: RelationKind 
 - **Types & Enums**:
   ```rust
   pub struct Edge
@@ -210,6 +220,13 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn total_duration_minutes (& self) -> i64
   fn watched_duration_minutes (& self) -> i64
   fn left_duration_minutes (& self) -> i64
+  ```
+
+### `src/domain/cluster.rs` (Role: domain, Lines: 278)
+- **Responsibility**: Core domain logic in src/domain/cluster.rs
+- **Imports**: pub use types :: { Cluster , ClusterMember , Edge , RelationGraph } , use std :: collections :: { HashMap , HashSet } , use super :: model :: { Anime , Library } , use super :: relation :: RelationKind , use super :: watch_order :: order_members 
+- **Public Functions & Signatures**:
+  ```rust
   fn build_clusters (graph : & RelationGraph , library : & Library) -> Vec < Cluster >
   fn related_to (graph : & RelationGraph , library : & Library , seed : i64 , hops : usize ,) -> Option < Cluster >
   ```
@@ -279,7 +296,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn order_members (graph : & RelationGraph , ids : & [i64]) -> Vec < (Anime , RelationKind) >
   ```
 
-### `src/engine.rs` (Role: general, Lines: 207)
+### `src/engine.rs` (Role: general, Lines: 210)
 - **Responsibility**: Core general logic in src/engine.rs
 - **Imports**: use std :: collections :: HashSet , use std :: path :: PathBuf , use std :: time :: Duration , use crate :: domain :: cluster :: RelationGraph , use crate :: domain :: model :: { Anime , Library } , use crate :: domain :: relation :: RelationKind , use crate :: error :: { AnirelError , Result } , use crate :: infra :: anilist :: { AniListClient , BATCH_SIZE , Media , ResolvedMedia } , use crate :: infra :: cache :: Cache , use crate :: infra :: mal_web :: MalWebClient 
 - **Types & Enums**:
@@ -311,7 +328,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn parse (context : impl Into < String > , detail : impl Into < String >) -> Self
   ```
 
-### `src/infra/anilist.rs` (Role: infra, Lines: 352)
+### `src/infra/anilist.rs` (Role: infra, Lines: 366)
 - **Responsibility**: Core infra logic in src/infra/anilist.rs
 - **Imports**: use std :: time :: Duration , use serde :: { Deserialize , Serialize } , use serde_json :: { Value , json } , use crate :: domain :: model :: Anime , use crate :: domain :: relation :: RelationKind , use crate :: error :: { AnirelError , Result } 
 - **Types & Enums**:
@@ -350,9 +367,18 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn clear_media (& self) -> Result < () >
   ```
 
-### `src/infra/mal_web.rs` (Role: infra, Lines: 431)
+### `src/infra/mal_web/html.rs` (Role: infra, Lines: 176)
+- **Responsibility**: Core infra logic in src/infra/mal_web/html.rs
+- **Imports**: use crate :: domain :: relation :: RelationKind 
+- **Public Functions & Signatures**:
+  ```rust
+  fn html_unescape (input : & str) -> String
+  fn parse_related_entries (html : & str) -> Vec < (i64 , RelationKind) >
+  ```
+
+### `src/infra/mal_web.rs` (Role: infra, Lines: 241)
 - **Responsibility**: Core infra logic in src/infra/mal_web.rs
-- **Imports**: use serde :: Deserialize , use serde_json :: Value , use crate :: domain :: model :: { Anime , Library , LibraryEntry , LibraryStatus } , use crate :: domain :: relation :: RelationKind , use crate :: error :: { AnirelError , Result } 
+- **Imports**: use html :: extract_data_items , pub use html :: { html_unescape , parse_related_entries } , use serde :: Deserialize , use serde_json :: Value , use crate :: domain :: model :: { Anime , Library , LibraryEntry , LibraryStatus } , use crate :: domain :: relation :: RelationKind , use crate :: error :: { AnirelError , Result } 
 - **Types & Enums**:
   ```rust
   pub struct MalWebClient
@@ -363,8 +389,6 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn fetch_library (& self , user : & str) -> Result < Library >
   async fn fetch_library_with_progress < F > (& self , user : & str , mut on_progress : F ,) -> Result < Library > where F : FnMut (usize) ,
   async fn fetch_related (& self , mal_id : i64) -> Result < Vec < (i64 , RelationKind) > >
-  fn html_unescape (input : & str) -> String
-  fn parse_related_entries (html : & str) -> Vec < (i64 , RelationKind) >
   ```
 
 ### `src/infra/mod.rs` (Role: infra, Lines: 6)
@@ -430,7 +454,7 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn color_enabled () -> bool
   ```
 
-### `src/tui.rs` (Role: tui, Lines: 378)
+### `src/tui.rs` (Role: tui, Lines: 382)
 - **Responsibility**: Core tui logic in src/tui.rs
 - **Imports**: use std :: io :: Stdout , use std :: time :: Duration , use crossterm :: event :: { self , Event , KeyEventKind } , use ratatui :: Terminal , use ratatui :: backend :: CrosstermBackend , use tokio :: sync :: mpsc , use crate :: app :: actions :: action_for , use crate :: app :: scanner :: { self , ScanEvent } , use crate :: app :: state :: { AppState , Loading , MessageKind } , use crate :: app :: update :: { Effect , apply , notify } , use crate :: config :: Config , use crate :: domain :: model :: Library , use crate :: engine :: Engine , use crate :: output :: { self , FranchiseReport } , use crate :: sys 
 - **Public Functions & Signatures**:
@@ -550,9 +574,10 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
 3. **Persistence / I/O**: Domain logic calls infra for disk/terminal I/O.
 4. **Exit**: Graceful termination with standard exit codes.
 
-## 5. Verification Commands
+## 5. Build, Test & Lint Gates (Not Runtime Verification)
 ```bash
 cargo build --release --target x86_64-unknown-linux-gnu
 cargo test --all-targets
 cargo clippy --all-targets -- -D warnings && cargo fmt --check
+# Gates only; verify changed behavior by running the app/binary/UI.
 ```

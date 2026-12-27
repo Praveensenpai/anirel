@@ -218,6 +218,41 @@ fn trigger_cover_fetch(state: &mut AppState, tx: &mpsc::UnboundedSender<ScanEven
     });
 }
 
+fn handle_load_effect(
+    state: &mut AppState,
+    mal_id: i64,
+    hops: usize,
+    tx: &mpsc::UnboundedSender<ScanEvent>,
+    engine: &Engine,
+) {
+    let Some(anime) = state
+        .library
+        .get(mal_id)
+        .map(|entry| entry.anime.clone())
+        .or_else(|| state.graph.media(mal_id).cloned())
+    else {
+        return;
+    };
+    if state
+        .focus_cluster
+        .as_ref()
+        .is_some_and(|c| c.root_id == mal_id)
+    {
+        notify(
+            state,
+            format!("{} is already loaded", anime.display_title()),
+            MessageKind::Info,
+        );
+        return;
+    }
+    state.loading = Some(Loading {
+        anime,
+        detail: "fetching related entries…".into(),
+        hops,
+    });
+    spawn_load(tx, engine, mal_id, hops);
+}
+
 fn handle_effect(
     state: &mut AppState,
     effect: Effect,
@@ -253,48 +288,17 @@ fn handle_effect(
             let _ = engine.cache.clear_media();
             state.scan = Default::default();
             state.scan.running = true;
-            let library = state.library.clone();
-            spawn_scan(tx, engine, library);
+            spawn_scan(tx, engine, state.library.clone());
             notify(state, "rescanning library…", MessageKind::Info);
         }
-        Effect::Load { mal_id, hops } => {
-            let Some(anime) = state
-                .library
-                .get(mal_id)
-                .map(|entry| entry.anime.clone())
-                .or_else(|| state.graph.media(mal_id).cloned())
-            else {
-                return;
-            };
-            let already_focused = state
-                .focus_cluster
-                .as_ref()
-                .is_some_and(|cluster| cluster.root_id == mal_id);
-            if already_focused {
-                notify(
-                    state,
-                    format!("{} is already loaded", anime.display_title()),
-                    MessageKind::Info,
-                );
-                return;
-            }
-            state.loading = Some(Loading {
-                anime: anime.clone(),
-                detail: "fetching related entries…".into(),
-                hops,
-            });
-            spawn_load(tx, engine, mal_id, hops);
-        }
-        Effect::ScanAll => {
-            if state.scan.running {
-                return;
-            }
+        Effect::Load { mal_id, hops } => handle_load_effect(state, mal_id, hops, tx, engine),
+        Effect::ScanAll if !state.scan.running => {
             state.scan = Default::default();
             state.scan.running = true;
-            let library = state.library.clone();
-            spawn_scan(tx, engine, library);
+            spawn_scan(tx, engine, state.library.clone());
             notify(state, "loading every franchise…", MessageKind::Info);
         }
+        Effect::ScanAll => {}
     }
 }
 

@@ -1,5 +1,11 @@
 //! Application state and pure state transitions.
 
+mod types;
+pub use types::{
+    CoverPlacement, Focus, InitialLoading, Loading, MessageKind, Row, ScanStatus, SortOrder,
+    StatusMessage, View,
+};
+
 use std::collections::{HashMap, HashSet};
 
 use crate::app::fuzzy;
@@ -7,125 +13,6 @@ use crate::config::Scope;
 use crate::domain::cluster::{Cluster, RelationGraph, build_clusters};
 use crate::domain::model::{Anime, Library, LibraryEntry};
 use crate::domain::relation::RelationKind;
-
-/// Order in which the library list is sorted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SortOrder {
-    /// Alphabetical by display title (A→Z).
-    Alphabetical,
-    /// Original MAL list order (most-recently-updated first).
-    LastUpdated,
-    /// User score descending; unscored entries last.
-    Score,
-    /// Release year descending; unknown-year entries last.
-    Year,
-}
-
-impl SortOrder {
-    /// Short label shown in the footer.
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Alphabetical => "A–Z",
-            Self::LastUpdated => "Last Updated",
-            Self::Score => "Score",
-            Self::Year => "Year",
-        }
-    }
-
-    /// Cycle to the next sort mode.
-    pub fn next(self) -> Self {
-        match self {
-            Self::Alphabetical => Self::LastUpdated,
-            Self::LastUpdated => Self::Score,
-            Self::Score => Self::Year,
-            Self::Year => Self::Alphabetical,
-        }
-    }
-}
-
-/// Which list the main pane is showing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum View {
-    /// Your own MyAnimeList entries.
-    Library,
-    /// Related entries missing from the loaded franchises.
-    Missing,
-}
-
-impl View {
-    pub fn label(&self) -> &'static str {
-        match self {
-            Self::Library => "Library",
-            Self::Missing => "Missing",
-        }
-    }
-}
-
-/// Which pane has keyboard focus.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Focus {
-    List,
-    Detail,
-}
-
-/// A row in the main list.
-#[derive(Debug, Clone, Copy)]
-pub enum Row {
-    /// An entry of the user's library, by index.
-    Library(usize),
-    /// A missing entry of a loaded franchise.
-    Gap { cluster: usize, member: usize },
-}
-
-/// A load that is currently in flight.
-#[derive(Debug, Clone)]
-pub struct Loading {
-    pub anime: Anime,
-    pub detail: String,
-    /// How many relation hops to follow.
-    pub hops: usize,
-}
-
-/// Initial library load state when starting with cold cache.
-#[derive(Debug, Clone)]
-pub struct InitialLoading {
-    pub user: String,
-    pub count: usize,
-    pub error: Option<String>,
-}
-
-/// Scan progress shown in the status bar.
-#[derive(Debug, Clone, Default)]
-pub struct ScanStatus {
-    pub done: usize,
-    pub total: usize,
-    pub running: bool,
-    pub error: Option<String>,
-}
-
-/// Transient message shown under the status bar.
-#[derive(Debug, Clone)]
-pub struct StatusMessage {
-    pub text: String,
-    pub kind: MessageKind,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MessageKind {
-    Info,
-    Success,
-    Error,
-}
-
-/// Placement coordinates for a native terminal graphic cover image.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CoverPlacement {
-    pub mal_id: i64,
-    pub x: u16,
-    pub y: u16,
-    pub cols: u16,
-    pub rows: u16,
-}
 
 /// The complete application state.
 pub struct AppState {
@@ -247,57 +134,51 @@ impl AppState {
         self.rebuild_rows();
     }
 
-    fn rebuild_rows(&mut self) {
-        let filter = self.filter.to_lowercase();
-        let mut rows = Vec::new();
-
-        match self.view {
-            View::Library => {
-                let mut entries: Vec<(usize, &LibraryEntry)> =
-                    self.library.entries.iter().enumerate().collect();
-                match self.sort {
-                    SortOrder::Alphabetical => {
-                        entries.sort_by_key(|(_, e)| e.anime.display_title().to_lowercase());
-                    }
-                    SortOrder::LastUpdated => {
-                        entries.sort_by_key(|(_, a)| std::cmp::Reverse(a.updated_at.unwrap_or(0)));
-                    }
-                    SortOrder::Score => {
-                        entries.sort_by_key(|(_, a)| std::cmp::Reverse(a.score));
-                    }
-                    SortOrder::Year => {
-                        entries.sort_by_key(|(_, a)| std::cmp::Reverse(a.anime.year));
-                    }
-                }
-                for (index, entry) in entries {
-                    if !filter.is_empty() && !matches_filter(&entry.anime, &filter) {
-                        continue;
-                    }
-                    rows.push(Row::Library(index));
-                }
+    fn library_rows(&self, filter: &str) -> Vec<Row> {
+        let mut entries: Vec<(usize, &LibraryEntry)> =
+            self.library.entries.iter().enumerate().collect();
+        match self.sort {
+            SortOrder::Alphabetical => {
+                entries.sort_by_key(|(_, e)| e.anime.display_title().to_lowercase());
             }
-            View::Missing => {
-                for (cluster_index, cluster) in self.clusters.iter().enumerate() {
-                    for (member_index, member) in cluster.members.iter().enumerate() {
-                        if !member.needs_action() || !member.relation.is_gap_relevant() {
-                            continue;
-                        }
-                        if !filter.is_empty()
-                            && !cluster.name.to_lowercase().contains(&filter)
-                            && !matches_filter(&member.anime, &filter)
-                        {
-                            continue;
-                        }
-                        rows.push(Row::Gap {
-                            cluster: cluster_index,
-                            member: member_index,
-                        });
-                    }
+            SortOrder::LastUpdated => {
+                entries.sort_by_key(|(_, a)| std::cmp::Reverse(a.updated_at.unwrap_or(0)));
+            }
+            SortOrder::Score => entries.sort_by_key(|(_, a)| std::cmp::Reverse(a.score)),
+            SortOrder::Year => entries.sort_by_key(|(_, a)| std::cmp::Reverse(a.anime.year)),
+        }
+        entries
+            .into_iter()
+            .filter(|(_, e)| filter.is_empty() || matches_filter(&e.anime, filter))
+            .map(|(idx, _)| Row::Library(idx))
+            .collect()
+    }
+
+    fn missing_rows(&self, filter: &str) -> Vec<Row> {
+        let mut rows = Vec::new();
+        for (ci, cluster) in self.clusters.iter().enumerate() {
+            let name_match = filter.is_empty() || cluster.name.to_lowercase().contains(filter);
+            for (mi, member) in cluster.members.iter().enumerate() {
+                if !member.needs_action() || !member.relation.is_gap_relevant() {
+                    continue;
+                }
+                if name_match || matches_filter(&member.anime, filter) {
+                    rows.push(Row::Gap {
+                        cluster: ci,
+                        member: mi,
+                    });
                 }
             }
         }
+        rows
+    }
 
-        self.rows = rows;
+    fn rebuild_rows(&mut self) {
+        let filter = self.filter.to_lowercase();
+        self.rows = match self.view {
+            View::Library => self.library_rows(&filter),
+            View::Missing => self.missing_rows(&filter),
+        };
         if self.selected >= self.rows.len() {
             self.selected = self.rows.len().saturating_sub(1);
         }

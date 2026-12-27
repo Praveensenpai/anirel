@@ -21,123 +21,76 @@ pub enum Effect {
     ScanAll,
 }
 
-/// Apply an action to the state.
-pub fn apply(state: &mut AppState, action: Action) -> Option<Effect> {
+fn apply_nav(state: &mut AppState, action: Action) {
+    let flip = |f| match f {
+        Focus::List => Focus::Detail,
+        Focus::Detail => Focus::List,
+    };
     match action {
-        Action::Quit => {
-            state.should_quit = true;
-            None
-        }
-        Action::Help => {
-            state.show_help = !state.show_help;
-            None
-        }
-        Action::Up => {
-            move_selection(state, -1);
-            None
-        }
-        Action::Down => {
-            move_selection(state, 1);
-            None
-        }
-        Action::PageUp => {
-            move_selection(state, -10);
-            None
-        }
-        Action::PageDown => {
-            move_selection(state, 10);
-            None
-        }
-        Action::FocusNext => {
-            state.focus = match state.focus {
-                Focus::List => Focus::Detail,
-                Focus::Detail => Focus::List,
-            };
-            None
-        }
-        Action::FocusPrev => {
-            state.focus = match state.focus {
-                Focus::List => Focus::Detail,
-                Focus::Detail => Focus::List,
-            };
-            None
-        }
-        Action::FocusList => {
-            state.focus = Focus::List;
-            None
-        }
-        Action::FocusDetail => {
-            state.focus = Focus::Detail;
-            None
-        }
+        Action::Up => move_selection(state, -1),
+        Action::Down => move_selection(state, 1),
+        Action::PageUp => move_selection(state, -10),
+        Action::PageDown => move_selection(state, 10),
+        Action::FocusNext | Action::FocusPrev => state.focus = flip(state.focus),
+        Action::FocusList => state.focus = Focus::List,
+        Action::FocusDetail => state.focus = Focus::Detail,
+        Action::ShowFranchises => state.set_view(View::Library),
+        Action::ShowGaps => state.set_view(View::Missing),
+        Action::NextView => state.set_view(crate::app::actions::next_view(state.view)),
+        Action::PrevView => state.set_view(crate::app::actions::prev_view(state.view)),
+        Action::ToggleSort => state.set_sort(SortOrder::next(state.sort)),
+        _ => {}
+    }
+}
+
+fn apply_search(state: &mut AppState, action: Action) {
+    match action {
         Action::StartSearch => {
             state.search_mode = true;
             state.focus = Focus::List;
-            None
         }
-        Action::EndSearch => {
-            state.search_mode = false;
-            None
-        }
-        Action::Insert(ch) => {
-            state.set_filter(format!("{}{ch}", state.filter));
-            None
-        }
+        Action::EndSearch => state.search_mode = false,
+        Action::Insert(ch) => state.set_filter(format!("{}{ch}", state.filter)),
         Action::Backspace => {
             let mut filter = state.filter.clone();
             filter.pop();
             state.set_filter(filter);
-            None
         }
-        Action::ClearFilter => {
-            if state.search_mode {
-                state.search_mode = false;
-            } else {
-                state.set_filter(String::new());
-            }
-            None
-        }
-        Action::ShowFranchises => {
-            state.set_view(View::Library);
-            None
-        }
-        Action::ShowGaps => {
-            state.set_view(View::Missing);
-            None
-        }
-        Action::NextView => {
-            state.set_view(crate::app::actions::next_view(state.view));
-            None
-        }
-        Action::PrevView => {
-            state.set_view(crate::app::actions::prev_view(state.view));
-            None
-        }
-        Action::Open => state.focus_target().map(|anime| Effect::Open(anime.url())),
-        Action::Copy => state.focus_target().map(|anime| Effect::Copy(anime.url())),
-        Action::Export => Some(Effect::Export),
-        Action::Refresh => Some(Effect::Rescan),
-        Action::RefreshLibrary => Some(Effect::RefreshLibrary),
+        Action::ClearFilter if state.search_mode => state.search_mode = false,
+        Action::ClearFilter => state.set_filter(String::new()),
+        _ => {}
+    }
+}
+
+/// Apply an action to the state.
+pub fn apply(state: &mut AppState, action: Action) -> Option<Effect> {
+    match action {
+        Action::Quit => state.should_quit = true,
+        Action::Help => state.show_help = !state.show_help,
+        Action::StartSearch
+        | Action::EndSearch
+        | Action::Insert(_)
+        | Action::Backspace
+        | Action::ClearFilter => apply_search(state, action),
+        Action::Open => return state.focus_target().map(|a| Effect::Open(a.url())),
+        Action::Copy => return state.focus_target().map(|a| Effect::Copy(a.url())),
+        Action::Export => return Some(Effect::Export),
+        Action::Refresh => return Some(Effect::Rescan),
+        Action::RefreshLibrary => return Some(Effect::RefreshLibrary),
+        Action::ScanAll => return Some(Effect::ScanAll),
         Action::Load => {
-            // From the library you want the whole franchise; diving into a
-            // related title you want that title's own neighbourhood.
             let hops = match state.focus {
                 Focus::Detail => 1,
                 Focus::List => 3,
             };
-            state.focus_target().map(|anime| Effect::Load {
-                mal_id: anime.mal_id,
+            return state.focus_target().map(|a| Effect::Load {
+                mal_id: a.mal_id,
                 hops,
-            })
+            });
         }
-        Action::ScanAll => Some(Effect::ScanAll),
-        Action::ToggleSort => {
-            let next = SortOrder::next(state.sort);
-            state.set_sort(next);
-            None
-        }
-        Action::Noop => None,
+        other => apply_nav(state, other),
     }
+    None
 }
 
 fn move_selection(state: &mut AppState, delta: i64) {
