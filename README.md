@@ -1,4 +1,4 @@
-# 🌸 anirel — your MyAnimeList relation graph, in the terminal
+# anirel — your MyAnimeList relation graph, in the terminal
 
 > **Find the related anime you haven't watched yet.**
 
@@ -24,7 +24,7 @@ anirel · Praveen20 ─ 1501 titles
 
 ---
 
-## 📸 Showcase
+## Showcase
 
 A text-first TUI that fits on a terminal: your library on the left, the franchise you loaded in the middle, and a focused poster card on the right — no images, just the facts.
 
@@ -38,9 +38,9 @@ A text-first TUI that fits on a terminal: your library on the left, the franchis
 
 ---
 
-## 🚀 Install
+## Install
 
-### 🪄 One-liner
+### One-liner
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Praveensenpai/anirel/main/install.sh | bash
@@ -57,19 +57,19 @@ cd anirel && cargo install --path .
 
 ---
 
-## ✨ Features
+## Features
 
-- **⚡ Lazy loading** — the relation graph is fetched on demand (`L`), never all at once
-- **📋 Poster card** — title, facts and the franchise completion bar at a glance, with no cover images to render
-- **🔀 Dive anywhere** — press `L` on a side story; the pane follows its subtree
-- **🧭 Release-date watch order** — sorted by air date, relation edges only label the entries
-- **🔎 Fuzzy search** — `yurcamp` and `yorucamp` both find *Yuru Camp*; original, English and Japanese titles all searched
-- **📦 Stable `--json`** — every command speaks machine-readable output
-- **🧹 Text-only rendering** — clean output on any terminal, including ones that cannot display images
+- **Lazy loading**— the relation graph is fetched on demand (`L`), never all at once
+- **Poster card**— title, facts and the franchise completion bar at a glance, with no cover images to render
+- **Dive anywhere**— press `L` on a side story; the pane follows its subtree
+- **Release-date watch order**— sorted by air date, relation edges only label the entries
+- **Fuzzy search**— `yurcamp` and `yorucamp` both find *Yuru Camp*; original, English and Japanese titles all searched
+- **Stable `--json`**— every command speaks machine-readable output
+- **Text-only rendering**— clean output on any terminal, including ones that cannot display images
 
 ---
 
-## 🗝️ Keys
+## Keys
 
 | Key | Action |
 |---|---|
@@ -85,7 +85,7 @@ cd anirel && cargo install --path .
 
 ---
 
-## 💻 Usage
+## Usage
 
 ```bash
 anirel                      # open the TUI
@@ -100,6 +100,6 @@ In Yuru Camp's case: **8 of 10 owned** — Room Camp, Room Camp: Saunas and Grub
 
 ---
 
-## 📜 License
+## License
 
 [MIT](LICENSE) © [Praveensenpai](https://github.com/Praveensenpai)
