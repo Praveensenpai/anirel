@@ -2,6 +2,8 @@
 name = "anirel"
 version = "0.1.10"
 edition = "2024"
+repository = "https://github.com/Praveensenpai/anirel"
+license = "MIT"
 
 [dependencies]
 anyhow = "1.0.104"
@@ -18,3 +20,15 @@ tar = "0.4"
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "time"] }
 unicode-width = "0.2.3"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = 0
+
+[profile.release]
+strip = "symbols"
+lto = "thin"
+opt-level = "s"
+panic = "abort"
