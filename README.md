@@ -1,105 +1,78 @@
-# anirel — your MyAnimeList relation graph, in the terminal
+<div align="center">
 
-> **Find the related anime you haven't watched yet.**
+# anirel
 
-[![Latest Release](https://img.shields.io/github/v/release/Praveensenpai/anirel?style=for-the-badge&color=blue)](https://github.com/Praveensenpai/anirel/releases)
-[![Rust](https://img.shields.io/badge/Rust-2024%20Edition-DEA584?style=for-the-badge&logo=rust&logoColor=black)](https://www.rust-lang.org/)
-[![Platform](https://img.shields.io/badge/Platform-Linux%20x86__64-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/Praveensenpai/anirel)
-[![License](https://img.shields.io/badge/License-MIT-89b4fa?style=for-the-badge)](LICENSE)
+**Explore related anime for any MyAnimeList title and spot missing sequels, OVAs, and specials in your library.**
 
-> [!TIP]
-> **Lazy by default.** Nothing is fetched until you press `L`. Your library loads in seconds; the relation graph comes only for the title you actually ask about.
+[![Download Latest](https://img.shields.io/badge/Download-Latest_Release-89b4fa?style=for-the-badge&logo=github&logoColor=1e1e2e)](https://github.com/Praveensenpai/anirel/releases/latest)
+[![Quick Start](https://img.shields.io/badge/Quick_Start-Install-a6e3a1?style=for-the-badge&logo=linux&logoColor=1e1e2e)](#quick-start)
+[![Usage](https://img.shields.io/badge/Usage-Commands-cba6f7?style=for-the-badge&logo=gnubash&logoColor=1e1e2e)](#usage)
+[![Report Issue](https://img.shields.io/badge/Support-Issues-f38ba8?style=for-the-badge&logo=github&logoColor=1e1e2e)](https://github.com/Praveensenpai/anirel/issues)
 
-```text
-anirel · Praveen20 ─ 1501 titles
-▸ Library 1501   Missing 5
-┌ MY LIBRARY ─────────┐┌ YURU CAMP△ ───────────┐┌ POSTER ─────────────┐
-│ ▌ Laid-Back Camp  ✓10││ 8/10 owned · 2 missing││ Laid-Back Camp      │
-│   Season 2          ✓││ ✓ Laid-Back Camp     ││ TV · 12 ep · 2018   │
-│   Season 3          ✓││ ✓ Season 2           ││ ▰▰▰▰▰▰▰▰▱▱  8/10     │
-│   …                ││ ◌ Room Camp          ││ 2 missing · 1 unwatched│
-├─────────────────────┘└──────────────────────┘└──────────────────────┘
-  L load · o open · / filter · ? help · q quit
-```
+![Release](https://img.shields.io/github/v/release/Praveensenpai/anirel?style=flat-square&color=cba6f7)
+![Platform](https://img.shields.io/badge/Platform-Linux-FCC624?style=flat-square&logo=linux&logoColor=black)
+![License](https://img.shields.io/badge/License-MIT-89b4fa?style=flat-square)
+
+</div>
 
 ---
 
-## Showcase
+## <img src="https://api.iconify.design/lucide/layout-panel-left.svg?color=%23cba6f7" width="18" height="18" align="absmiddle" /> Showcase
 
-A text-first TUI that fits on a terminal: your library on the left, the franchise you loaded in the middle, and a focused poster card on the right — no images, just the facts.
-
-| Library view | Loaded franchise |
-|---|---|
-| ![Library view](assets/screenshots/library.svg) | ![Loaded franchise](assets/screenshots/detail.svg) |
-
-| Missing entries | |
-|---|---|
-| ![Missing entries](assets/screenshots/missing.svg) | |
+| Library | Franchise | Missing |
+| :---: | :---: | :---: |
+| <img src="assets/screenshots/library.svg" alt="Library view" width="280" /> | <img src="assets/screenshots/detail.svg" alt="Franchise view" width="280" /> | <img src="assets/screenshots/missing.svg" alt="Missing entries" width="280" /> |
 
 ---
 
-## Install
+## <img src="https://api.iconify.design/lucide/sparkles.svg?color=%23cba6f7" width="18" height="18" align="absmiddle" /> Features
 
-### One-liner
+| | Feature | What it does |
+| :---: | :--- | :--- |
+| <img src="https://api.iconify.design/lucide/zap.svg?color=%23f9e2af" width="16" height="16" /> | **Loads On Demand** | Opens instantly and fetches related titles only when you ask. |
+| <img src="https://api.iconify.design/lucide/calendar.svg?color=%2389b4fa" width="16" height="16" /> | **Release Watch Order** | Sorts every sequel, movie, and special cleanly by air date. |
+| <img src="https://api.iconify.design/lucide/search.svg?color=%23a6e3a1" width="16" height="16" /> | **Fuzzy Search** | Matches English, romaji, and Japanese titles even with typos. |
+| <img src="https://api.iconify.design/lucide/braces.svg?color=%23cba6f7" width="16" height="16" /> | **Script Friendly** | Supports clean `--json` output across commands. |
+
+---
+
+## <img src="https://api.iconify.design/lucide/download.svg?color=%2389b4fa" width="18" height="18" align="absmiddle" /> Quick Start
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Praveensenpai/anirel/main/install.sh | bash
 ```
 
-Downloads the latest release, verifies its SHA-256, installs to `~/.local/bin/anirel`.
-
-### From source
+Update anytime:
 
 ```bash
-git clone https://github.com/Praveensenpai/anirel
+anirel update
+```
+
+<details>
+<summary>Build from source</summary>
+
+```bash
+git clone https://github.com/Praveensenpai/anirel.git
 cd anirel && cargo install --path .
 ```
 
----
-
-## Features
-
-- **Lazy loading**— the relation graph is fetched on demand (`L`), never all at once
-- **Poster card**— title, facts and the franchise completion bar at a glance, with no cover images to render
-- **Dive anywhere**— press `L` on a side story; the pane follows its subtree
-- **Release-date watch order**— sorted by air date, relation edges only label the entries
-- **Fuzzy search**— `yurcamp` and `yorucamp` both find *Yuru Camp*; original, English and Japanese titles all searched
-- **Stable `--json`**— every command speaks machine-readable output
-- **Text-only rendering**— clean output on any terminal, including ones that cannot display images
+</details>
 
 ---
 
-## Keys
-
-| Key | Action |
-|---|---|
-| `L` | load the franchise of the highlighted title |
-| `F` / `ctrl+r` | force-refresh your list from MyAnimeList (picks up watch → watched) |
-| `r` | rescan relations |
-| `o` / `Enter` | open it on MyAnimeList |
-| `/` | filter (both titles) |
-| `1` / `2` | library / missing view |
-| `tab` | switch pane focus |
-| `a` | full scan, with progress |
-| `q` | quit |
-
----
-
-## Usage
+## <img src="https://api.iconify.design/lucide/terminal.svg?color=%23a6e3a1" width="18" height="18" align="absmiddle" /> Usage
 
 ```bash
-anirel                      # open the TUI
-anirel related "Yuru Camp"  # everything related to one title
-anirel gaps                 # every related entry missing from your library
-anirel --json gaps | jq .total_missing
-anirel update               # update only when a newer release exists
-anirel --json update        # same check, machine-readable result
+anirel                      # Open the interactive view
+anirel related "Yuru Camp"  # List everything related to one title
+anirel gaps                 # Show related entries missing from your list
+anirel --json gaps          # Machine-readable gap list
 ```
 
-In Yuru Camp's case: **8 of 10 owned** — Room Camp, Room Camp: Saunas and Grub, Season 2 Specials and Season 4 are the gaps.
+Keys: `L` load franchise, `/` search, `1`/`2` library or missing, `Enter` open on MyAnimeList, `q` quit.
 
 ---
 
 ## License
 
-[MIT](LICENSE) © [Praveensenpai](https://github.com/Praveensenpai)
+MIT License · [Praveensenpai](https://github.com/Praveensenpai)
