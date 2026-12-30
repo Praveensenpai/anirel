@@ -171,7 +171,7 @@ impl AniListClient {
             .user_agent("anirel/0.1 (+https://github.com/anirel)")
             .timeout(std::time::Duration::from_secs(30))
             .build()
-            .expect("failed to build http client");
+            .unwrap_or_else(|_| reqwest::Client::new());
         Self { http }
     }
 

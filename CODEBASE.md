@@ -36,9 +36,6 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn matches (title : & str , filter : & str) -> bool
   ```
 
-### `src/app/mod.rs` (Role: general, Lines: 7)
-- **Responsibility**: Core general logic in src/app/mod.rs
-
 ### `src/app/scanner.rs` (Role: general, Lines: 114)
 - **Responsibility**: Core general logic in src/app/scanner.rs
 - **Imports**: use std :: collections :: HashSet , use tokio :: sync :: mpsc :: UnboundedSender , use crate :: domain :: model :: Library , use crate :: engine :: Engine , use crate :: infra :: anilist :: { BATCH_SIZE , ResolvedMedia } 
@@ -122,6 +119,9 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn apply (state : & mut AppState , action : Action) -> Option < Effect >
   fn notify (state : & mut AppState , text : impl Into < String > , kind : MessageKind)
   ```
+
+### `src/app.rs` (Role: general, Lines: 7)
+- **Responsibility**: Core general logic in src/app.rs
 
 ### `src/art.rs` (Role: general, Lines: 351)
 - **Responsibility**: Core general logic in src/art.rs
@@ -240,10 +240,6 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn related_to (graph : & RelationGraph , library : & Library , seed : i64 , hops : usize ,) -> Option < Cluster >
   ```
 
-### `src/domain/mod.rs` (Role: domain, Lines: 10)
-- **Responsibility**: Core domain logic in src/domain/mod.rs
-- **Imports**: pub use cluster :: { Cluster , ClusterMember , RelationGraph , build_clusters } , pub use model :: { Anime , Library , LibraryEntry , LibraryStatus } , pub use relation :: RelationKind 
-
 ### `src/domain/model.rs` (Role: domain, Lines: 258)
 - **Responsibility**: Core domain logic in src/domain/model.rs
 - **Imports**: use std :: collections :: HashMap , use serde :: { Deserialize , Serialize } 
@@ -304,6 +300,10 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   ```rust
   fn order_members (graph : & RelationGraph , ids : & [i64]) -> Vec < (Anime , RelationKind) >
   ```
+
+### `src/domain.rs` (Role: domain, Lines: 10)
+- **Responsibility**: Core domain logic in src/domain.rs
+- **Imports**: pub use cluster :: { Cluster , ClusterMember , RelationGraph , build_clusters } , pub use model :: { Anime , Library , LibraryEntry , LibraryStatus } , pub use relation :: RelationKind 
 
 ### `src/engine.rs` (Role: general, Lines: 210)
 - **Responsibility**: Core general logic in src/engine.rs
@@ -400,9 +400,6 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn fetch_related (& self , mal_id : i64) -> Result < Vec < (i64 , RelationKind) > >
   ```
 
-### `src/infra/mod.rs` (Role: infra, Lines: 6)
-- **Responsibility**: Core infra logic in src/infra/mod.rs
-
 ### `src/infra/update.rs` (Role: infra, Lines: 337)
 - **Responsibility**: Core infra logic in src/infra/update.rs
 - **Imports**: use std :: fmt :: Write as _ , use std :: io :: Read as _ , use std :: path :: { Path , PathBuf } , use reqwest :: header :: { ACCEPT , USER_AGENT } , use serde :: Deserialize , use sha2 :: { Digest as _ , Sha256 } , use crate :: error :: { AnirelError , Result } 
@@ -417,6 +414,9 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   async fn run (force : bool) -> Result < UpdateReport >
   async fn run_with_progress < F > (force : bool , mut on_status : F) -> Result < UpdateReport > where F : FnMut (& str) ,
   ```
+
+### `src/infra.rs` (Role: infra, Lines: 6)
+- **Responsibility**: Core infra logic in src/infra.rs
 
 ### `src/lib.rs` (Role: general, Lines: 17)
 - **Responsibility**: Core general logic in src/lib.rs
@@ -518,14 +518,6 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn render_loading (f : & mut Frame , area : Rect , state : & AppState)
   ```
 
-### `src/ui/mod.rs` (Role: tui, Lines: 92)
-- **Responsibility**: Core tui logic in src/ui/mod.rs
-- **Imports**: use ratatui :: Frame , use ratatui :: prelude :: * , use ratatui :: widgets :: { Paragraph , Wrap } , use crate :: app :: state :: AppState , use crate :: ui :: theme :: Theme 
-- **Public Functions & Signatures**:
-  ```rust
-  fn draw (f : & mut Frame , state : & AppState)
-  ```
-
 ### `src/ui/panes.rs` (Role: tui, Lines: 223)
 - **Responsibility**: Core tui logic in src/ui/panes.rs
 - **Imports**: use ratatui :: prelude :: * , use ratatui :: widgets :: { Gauge , List , ListItem , ListState , Paragraph , Wrap } , use unicode_width :: UnicodeWidthStr , use crate :: app :: state :: { AppState , Focus , Row , View } , use crate :: domain :: model :: LibraryStatus , pub use crate :: ui :: detail :: render_detail , use crate :: ui :: theme :: Theme , use crate :: ui :: widgets :: { fit , panel } 
@@ -575,6 +567,14 @@ Entrypoint ──> CLI/Parser ──> Domain Logic ──> Infra/IO
   fn fit_title (title : & str , inner_width : u16 , meta_width : usize) -> String
   fn title_width (area : Rect) -> usize
   fn wrap_title (title : & str , width : usize , max_lines : usize) -> Vec < String >
+  ```
+
+### `src/ui.rs` (Role: tui, Lines: 92)
+- **Responsibility**: Core tui logic in src/ui.rs
+- **Imports**: use ratatui :: Frame , use ratatui :: prelude :: * , use ratatui :: widgets :: { Paragraph , Wrap } , use crate :: app :: state :: AppState , use crate :: ui :: theme :: Theme 
+- **Public Functions & Signatures**:
+  ```rust
+  fn draw (f : & mut Frame , state : & AppState)
   ```
 
 ## 4. Execution Lifecycle Trace

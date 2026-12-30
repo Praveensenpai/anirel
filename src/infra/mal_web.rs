@@ -28,7 +28,7 @@ impl MalWebClient {
             .user_agent(USER_AGENT)
             .timeout(std::time::Duration::from_secs(30))
             .build()
-            .expect("failed to build http client");
+            .unwrap_or_else(|_| reqwest::Client::new());
         Self { http }
     }
 
